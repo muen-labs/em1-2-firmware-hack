@@ -1,7 +1,7 @@
 # E-M1 Mark II — em12-firmware v1.6.0 D13 with English labels
 
 **Date:** 2026-12-22  
-**Camera:** Olympus OM-D E-M1 Mark II (E125), firmware 3.7.0 only  
+**Camera:** OM-D E-M1 Mark II (E125), firmware 3.7.0 only  
 **Source:** [jinl1874/em12-firmware v1.6.0](https://github.com/jinl1874/em12-firmware/releases/tag/v1.6.0) — the stable D13 image released 2026-12-22
 
 **Flash file:** `E125_v1.6.0_D13_English.BIN` (same body as the v1.6.0 D13 release, with the

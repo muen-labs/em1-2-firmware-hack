@@ -1,6 +1,6 @@
-# Olympus OM-D E-M1 Mark II firmware hack
+# OM-D E-M1 Mark II firmware hack
 
-Personal research builds for the **Olympus OM-D E-M1 Mark II (E125)** on
+Personal research builds for the **OM-D E-M1 Mark II (E125)** on
 firmware **3.7.0**. This is an unsupported hobby project. Modified firmware can
 brick the camera or cause data loss — keep an official 3.7.0 backup and an SD
 card with it, and do not flash while the battery is low.
@@ -88,6 +88,6 @@ module tied into the shared v1.6 code cave. See `docs/port-notes.md`.
   `em12-firmware/`, `em1ii-final-mod/` next to the deliverables tree). They
   import the public em12-firmware container helpers and use the upstream
   patches. This repo keeps them as-is; adjust paths if you rebuild elsewhere.
-- Do not redistribute Olympus firmware commercially. This is personal research,
+- Do not redistribute the manufacturer's firmware commercially. This is personal research,
   not affiliated with OM Digital Solutions. Third-party code and look/material
   provenance is noted in the individual READMEs.

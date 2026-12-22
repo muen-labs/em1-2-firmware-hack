@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>E-M1 Mark II — hack picker</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121821;
+    --panel2: #18212c;
+    --line: #263343;
+    --text: #e8eef5;
+    --muted: #8b9bae;
+    --soft: #b4c3d4;
+    --aqua: #8eddff;
+    --green: #7ee2ad;
+    --amber: #f6c56e;
+    --red: #ff8f80;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(83, 155, 204, .18), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(132, 103, 224, .14), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font: 15px/1.5 var(--sans);
+    padding: 30px 18px 245px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header.top {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px 26px 22px;
+    background: linear-gradient(145deg, rgba(24,33,44,.94), rgba(13,19,27,.92));
+    box-shadow: 0 24px 60px rgba(0,0,0,.28);
+  }
+  .kicker { font: 600 11px/1.4 var(--mono); color: var(--aqua); letter-spacing: .14em; text-transform: uppercase; }
+  h1 { margin: 8px 0 8px; font-size: clamp(26px, 4vw, 40px); letter-spacing: -.025em; line-height: 1.1; }
+  header p { margin: 0; color: var(--soft); max-width: 74ch; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .pill { border: 1px solid #31495c; color: #c7e0ef; background: rgba(59,116,156,.14); padding: 4px 11px; border-radius: 999px; font-size: 12px; }
+  .pill.warn { border-color: #6c5430; color: #f3d59f; background: rgba(150,105,36,.16); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+    margin: 20px 0 16px;
+  }
+  button {
+    font: 600 13px/1.2 var(--sans);
+    color: var(--text);
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 13px;
+    cursor: pointer;
+  }
+  button:hover { border-color: #4b6278; background: #1d2a37; }
+  button.quiet { background: transparent; color: var(--soft); }
+  .counter { margin-left: auto; font: 600 13px var(--mono); color: var(--soft); white-space: nowrap; }
+  .counter b { color: var(--aqua); }
+
+  .grid { display: grid; gap: 18px; }
+  section.group { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: rgba(16,23,32,.86); }
+  .group-head { display: flex; align-items: baseline; gap: 10px; padding: 15px 18px 12px; border-bottom: 1px solid var(--line); background: rgba(25,35,47,.7); }
+  .group-head h2 { margin: 0; font-size: 15px; letter-spacing: .01em; }
+  .group-head span { color: var(--muted); font-size: 12px; }
+
+  label.feature {
+    display: grid;
+    grid-template-columns: 22px 46px minmax(0, 1fr) 60px;
+    gap: 10px;
+    align-items: start;
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(38,51,67,.68);
+    cursor: pointer;
+    transition: background .12s ease;
+  }
+  label.feature:last-child { border-bottom: 0; }
+  label.feature:hover { background: rgba(52,79,103,.2); }
+  label.feature:has(input:checked) { background: linear-gradient(90deg, rgba(65,155,190,.18), rgba(65,155,190,.05)); }
+  label.feature input {
+    width: 18px; height: 18px; margin: 3px 0 0;
+    accent-color: #63c7eb; cursor: pointer;
+  }
+  .fid { font: 700 12px/1.55 var(--mono); color: var(--aqua); padding-top: 1px; letter-spacing: .02em; }
+  .ftitle { display: block; font-weight: 650; font-size: 14.5px; color: #f1f6fb; }
+  .fdesc { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; max-width: 80ch; }
+  .eff {
+    justify-self: end;
+    font: 700 10px/1.6 var(--mono);
+    letter-spacing: .08em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .eff.easy { color: #9ae9bd; border-color: #2f6b4c; background: rgba(62,140,96,.16); }
+  .eff.med  { color: #f6d08c; border-color: #725b32; background: rgba(160,120,50,.16); }
+  .eff.hard { color: #ffaa9f; border-color: #74433c; background: rgba(170,75,60,.16); }
+  .eff.idea { color: #cfb7ff; border-color: #59467f; background: rgba(110,80,170,.16); }
+
+  details { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(15,22,30,.8); padding: 0 16px; }
+  details summary { cursor: pointer; padding: 13px 0; font-weight: 650; color: var(--soft); }
+  details .chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 0 14px; }
+  .chip { background: #1a2835; border: 1px solid #304354; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #bed4e5; }
+  .fine { color: var(--muted); font-size: 12px; padding-bottom: 13px; margin: 0; }
+
+  footer.bottom { color: var(--muted); font-size: 12px; margin-top: 22px; padding: 0 4px; }
+  footer.bottom a { color: var(--aqua); text-decoration: none; }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    border-top: 1px solid #31475b;
+    background: rgba(8,13,19,.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 -18px 40px rgba(0,0,0,.35);
+  }
+  .bar-in { max-width: 1080px; margin: 0 auto; padding: 13px 18px 15px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+  .out-label { display: block; font: 600 10px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--aqua); margin-bottom: 4px; }
+  #out {
+    width: 100%; resize: none; height: 48px; overflow: hidden;
+    color: #f3f8fd; background: #101b26; border: 1px solid #38536a;
+    border-radius: 8px; padding: 8px 10px; font: 13px/1.45 var(--mono);
+  }
+  .bar-actions { display: flex; gap: 8px; align-items: center; }
+  #copyBtn { background: #21647e; border-color: #3b8dab; color: #ecfaff; padding: 10px 16px; }
+  #copyBtn:hover { background: #28748f; }
+  #copied { font-size: 12px; color: var(--green); min-width: 52px; text-align: right; }
+  #note { width: 100%; margin-top: 8px; background: #101b26; border: 1px solid #304657; color: var(--text); border-radius: 7px; padding: 7px 9px; font: 12px/1.4 var(--sans); }
+  #note::placeholder { color: #617487; }
+  @media (max-width: 640px) {
+    body { padding: 16px 10px 300px; }
+    header.top { padding: 18px 16px; }
+    label.feature { grid-template-columns: 22px 40px minmax(0, 1fr); padding: 12px 12px; }
+    .eff { grid-column: 3; justify-self: start; margin-top: 3px; }
+    .bar-in { grid-template-columns: 1fr; gap: 9px; padding: 9px 11px 11px; }
+    .bar-actions { justify-content: space-between; }
+    #out { height: 40px; }
+    .counter { margin-left: 0; width: 100%; }
+  }
+  @media print {
+    body { padding: 0; background: #fff; color: #000; }
+    .bar, .toolbar { display: none; }
+    section.group, header.top, details { border-color: #aaa; background: #fff; }
+    label.feature { break-inside: avoid; color: #000; }
+    .fdesc, .group-head span { color: #444; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="kicker">Olympus OM-D E-M1 Mark II · firmware 3.7.0</div>
+    <h1>Hack picker</h1>
+    <p>Tick what you want built on the restored <b>em1II-final-mod v2 + tally</b> base. The box at the bottom turns your ticks into a line you can copy straight back into chat.</p>
+    <div class="pill-row">
+      <span class="pill">base: v2 + tally · 45b6cfdd…</span>
+      <span class="pill">tick as many as you like</span>
+      <span class="pill warn">HARD = needs em12 v1.6 binary reverse-engineering</span>
+    </div>
+  </header>
+
+  <div class="toolbar" role="group" aria-label="Selection controls">
+    <button type="button" id="allBtn">Select all video</button>
+    <button type="button" id="clearBtn" class="quiet">Clear all</button>
+    <span class="counter"><b id="count">0</b> selected</span>
+  </div>
+
+  <div class="grid">
+    <section class="group" aria-labelledby="video-h">
+      <div class="group-head"><h2 id="video-h">Video &amp; AF</h2><span>pick any combination</span></div>
+
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V1" id="cb-V1">
+        <span class="fid">V1</span>
+        <span><span class="ftitle">4K UHD 160 Mbps</span><span class="fdesc">Adds a 100 / 160 Mbps option for 3840×2160 24–30p (resets to 100 at power-on).</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V2" id="cb-V2">
+        <span class="fid">V2</span>
+        <span><span class="ftitle">Shutter speed / angle</span><span class="fdesc">Switch the video shutter display between speed and angle; adjust angle in S/M.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V3" id="cb-V3">
+        <span class="fid">V3</span>
+        <span><span class="ftitle">ISO / EI switch + EI readout</span><span class="fdesc">EI values (base 200; OM-Log 400) and auto-ISO extensions L64 / L100 / 25600.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V4" id="cb-V4">
+        <span class="fid">V4</span>
+        <span><span class="ftitle">OM-Cinema 1/2 + Soft Tone</span><span class="fdesc">Extra video Picture Modes beside Flat and OM-Log400.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V5" id="cb-V5">
+        <span class="fid">V5</span>
+        <span><span class="ftitle">Night-vision display</span><span class="fdesc">Dark-red monitor mode in Custom D2.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V6" id="cb-V6">
+        <span class="fid">V6</span>
+        <span><span class="ftitle">Custom AF areas</span><span class="fdesc">Five editable AF presets up to 11×11. Newest, least-tested code — highest regression risk.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V7" id="cb-V7">
+        <span class="fid">V7</span>
+        <span><span class="ftitle">Focus scale overlay</span><span class="fdesc">Focus-distance scale above the viewfinder; MF and hybrid focus ring.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V8" id="cb-V8">
+        <span class="fid">V8</span>
+        <span><span class="ftitle">AF-ON button assignment</span><span class="fdesc">Assign AF-ON to a button: one shot in S-AF, press-and-hold in C-AF.</span></span>
+        <span class="eff med">MED</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V9" id="cb-V9">
+        <span class="fid">V9</span>
+        <span><span class="ftitle">Half-press keeps side info</span><span class="fdesc">Keeps ISO / IS / drive / quality / style icons on screen while half-pressed.</span></span>
+        <span class="eff easy">EASY</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V10" id="cb-V10">
+        <span class="fid">V10</span>
+        <span><span class="ftitle">Digital crop 1.2–2×</span><span class="fdesc">Centre-crop steps plus a button shortcut; stills JPEG path, with a past AF-bug history.</span></span>
+        <span class="eff med">MED</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V11" id="cb-V11">
+        <span class="fid">V11</span>
+        <span><span class="ftitle">Electronic shutter sounds</span><span class="fdesc">Nine sounds and separate volume levels for electronic shutter.</span></span>
+        <span class="eff med">MED</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V12" id="cb-V12">
+        <span class="fid">V12</span>
+        <span><span class="ftitle">Fish-eye compensation unlock</span><span class="fdesc">Experimental menu unlock; little or no visible effect on AF lenses.</span></span>
+        <span class="eff med">MED</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V13" id="cb-V13">
+        <span class="fid">V13</span>
+        <span><span class="ftitle">XPAN 65:24 + extra aspects</span><span class="fdesc">5184×1920 JPEG plus 2:1, 17:9, 2.39:1 and 5:4 framing; touches the display layer.</span></span>
+        <span class="eff med">MED–HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V14" id="cb-V14">
+        <span class="fid">V14</span>
+        <span><span class="ftitle">12-zone Colour Wheel / HSL</span><span class="fdesc">Color Creator wheel with twelve hue/sat/light zones and grayscale.</span></span>
+        <span class="eff med">MED–HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V15" id="cb-V15">
+        <span class="fid">V15</span>
+        <span><span class="ftitle">Ten custom colour looks</span><span class="fdesc">Six Stage13 looks plus Velvia, Kodachrome64, Soft Portrait and Cool Chrome.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V16" id="cb-V16">
+        <span class="fid">V16</span>
+        <span><span class="ftitle">JPEG NR / sharpness reduction</span><span class="fdesc">D1 switch lowering JPEG noise reduction and sharpening one step.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V17" id="cb-V17">
+        <span class="fid">V17</span>
+        <span><span class="ftitle">Q-LUT / custom LUT slots</span><span class="fdesc">Card-loaded looks / H1 Custom LUT entry family from the older em12 line.</span></span>
+        <span class="eff med">MED–HARD</span>
+      </label>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="V18" id="cb-V18">
+        <span class="fid">V18</span>
+        <span><span class="ftitle">Debug logging</span><span class="fdesc">Writes diagnostic DEBUG logs to the card. Mostly useful for testing.</span></span>
+        <span class="eff hard">HARD</span>
+      </label>
+    </section>
+
+    <section class="group" aria-labelledby="idea-h">
+      <div class="group-head"><h2 id="idea-h">Separate road</h2><span>optional exploratory idea</span></div>
+      <label class="feature">
+        <input class="pick" type="checkbox" data-id="X1" id="cb-X1">
+        <span class="fid">X1</span>
+        <span><span class="ftitle">M-Film looks (experimental)</span><span class="fdesc">Fit chosen M-Film cubes (Portra, Velvia, HP5, Tri-X…) to the camera's 24×int16 Stage13 look record. Approximate only — no grain or halation; B&amp;W may fit poorly.</span></span>
+        <span class="eff idea">IDEA</span>
+      </label>
+    </section>
+  </div>
+
+  <details>
+    <summary>Already in the restored v2+tally build — no need to select</summary>
+    <div class="chips">
+      <span class="chip">ISO-Auto upper 12800 / 25600</span>
+      <span class="chip">ISO-Auto default 64–160</span>
+      <span class="chip">select 1000 pictures</span>
+      <span class="chip">Fn2 from–to range select</span>
+      <span class="chip">Sleep 15 / 30 s</span>
+      <span class="chip">Auto Power Off 1 min</span>
+      <span class="chip">9 h movie limit</span>
+      <span class="chip"><code>_</code> in filenames</span>
+      <span class="chip">arrow-key button functions</span>
+      <span class="chip">trash = B-Fn1</span>
+      <span class="chip">red recording-frame tally</span>
+    </div>
+  </details>
+
+  <details>
+    <summary>Not available on this camera</summary>
+    <p class="fine">10-bit video, 4K 50/60p, FHD 120p, Live ND, handheld high-res, star AF, subject recognition.</p>
+  </details>
+
+  <footer class="bottom">
+    Detailed notes: <a href="hack-picklist-20261222.md">hack-picklist-20261222.md</a> · em1II-final-mod v2 + tally revert image SHA-256 <code>45b6cfdd…e3719c</code><br>
+    Tick the boxes and press <b>Copy build request</b>; paste the line into the chat.
+  </footer>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <div>
+      <label class="out-label" for="out">Your build request (updates as you tick)</label>
+      <textarea id="out" readonly spellcheck="false">Keep the current v2+tally build as-is.</textarea>
+      <input id="note" type="text" autocomplete="off" placeholder="Optional note — e.g. 'prioritise video, skip photo features'">
+    </div>
+    <div class="bar-actions">
+      <span id="copied" role="status" aria-live="polite"></span>
+      <button type="button" id="copyBtn">Copy build request</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORE = 'em1-mk2-hack-picker-20261222';
+  const boxes = Array.from(document.querySelectorAll('.pick'));
+  const out = document.getElementById('out');
+  const note = document.getElementById('note');
+  const count = document.getElementById('count');
+  const copied = document.getElementById('copied');
+
+  function buildText() {
+    const ids = boxes.filter(b => b.checked).map(b => b.dataset.id);
+    const n = note.value.trim();
+    if (!ids.length) return 'Keep the current v2+tally build as-is.' + (n ? '\nNote: ' + n : '');
+    let s = 'Build on my em1II-final-mod v2 + tally base: ' + ids.join(', ');
+    if (n) s += '\nNote: ' + n;
+    return s;
+  }
+  function fitOutput() {
+    out.style.height = 'auto';
+    out.style.height = Math.max(40, out.scrollHeight) + 'px';
+  }
+  function sync(save) {
+    out.value = buildText();
+    count.textContent = boxes.filter(b => b.checked).length;
+    fitOutput();
+    if (save) {
+      try { localStorage.setItem(STORE, JSON.stringify({ ids: boxes.filter(b => b.checked).map(b => b.dataset.id), note: note.value })); } catch (e) {}
+    }
+    copied.textContent = '';
+  }
+  boxes.forEach(b => b.addEventListener('change', () => sync(true)));
+  note.addEventListener('input', () => sync(true));
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    boxes.forEach(b => { b.checked = false; });
+    note.value = '';
+    sync(true);
+    copied.textContent = '';
+  });
+  document.getElementById('allBtn').addEventListener('click', () => {
+    boxes.forEach(b => { if ((b.dataset.id || '').startsWith('V')) b.checked = true; });
+    sync(true);
+  });
+
+  async function copyOut() {
+    const text = out.value;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied.textContent = 'Copied ✓';
+    } catch (e) {
+      out.focus(); out.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) {}
+      copied.textContent = ok ? 'Copied ✓' : 'Select & copy';
+    }
+    setTimeout(() => { if (copied.textContent.startsWith('Copied')) copied.textContent = ''; }, 2200);
+  }
+  document.getElementById('copyBtn').addEventListener('click', copyOut);
+  out.addEventListener('focus', () => out.select());
+  out.addEventListener('click', () => out.select());
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (saved && Array.isArray(saved.ids)) {
+      boxes.forEach(b => { b.checked = saved.ids.includes(b.dataset.id); });
+      if (typeof saved.note === 'string') note.value = saved.note;
+    }
+  } catch (e) {}
+  sync(false);
+})();
+</script>
+</body>
+</html>
